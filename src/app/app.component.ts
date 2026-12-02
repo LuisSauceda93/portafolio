@@ -1,4 +1,4 @@
-import { Component, HostListener } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild } from '@angular/core';
 
 type NavItem = {
   label: string;
@@ -21,9 +21,6 @@ type TechItem = {
   iconAlt?: string;
   badge?: string;
   tone: string;
-  wide?: boolean;
-  lightSurface?: boolean;
-  wordmark?: boolean;
 };
 
 type TechGroup = {
@@ -43,14 +40,20 @@ type Project = {
   title: string;
   role: string;
   summary: string;
-  impact: string;
+  participation: string;
   stack: string[];
   category: string;
+  storeLinks?: StoreLink[];
   accent: string;
   icon?: string;
   iconLabel?: string;
   iconWide?: boolean;
   logos?: ProjectLogo[];
+};
+
+type StoreLink = {
+  label: string;
+  href: string;
 };
 
 type ProjectLogo = {
@@ -80,6 +83,9 @@ export class AppComponent {
   projectStartIndex = 0;
   visibleProjectCount = 3;
 
+  @ViewChild('mobileMenu') mobileMenu?: ElementRef<HTMLElement>;
+  @ViewChild('menuToggle') menuToggle?: ElementRef<HTMLButtonElement>;
+
   constructor() {
     this.updateProjectPageSize();
   }
@@ -99,8 +105,8 @@ export class AppComponent {
   ];
 
   readonly metrics: Metric[] = [
-    { value: '8+', label: 'años de experiencia' },
-    { value: '20+', label: 'proyectos entregados' },
+    { value: '10+', label: 'años de experiencia' },
+    { value: '2', label: 'apps publicadas en tiendas' },
     { value: 'Full-stack', label: 'web, mobile y backend' },
     { value: 'ERP + APIs', label: 'integraciones y automatización' }
   ];
@@ -185,10 +191,13 @@ export class AppComponent {
       role: 'Mobile + Backend',
       summary:
         'Directorio de negocios y servicios locales que ofrecen servicio a domicilio en tu ciudad.',
-      impact:
-        'Permite descubrir productos, servicios, ubicación, teléfono, redes sociales, promociones y restricciones desde una aplicación publicada en Google Play y App Store. La operación se administra desde un portal web.',
+      participation: 'Desarrollo móvil, backend API REST y portal de administración.',
       stack: ['Ionic', 'PHP', 'MySQL', 'API REST', 'Portal web'],
       category: 'Aplicación móvil',
+      storeLinks: [
+        { label: 'Google Play', href: 'https://play.google.com/store/apps/details?id=io.Cenvitec.PlanApp&pcampaignid=web_share' },
+        { label: 'App Store', href: 'https://apps.apple.com/mx/app/dido/id1508388897' }
+      ],
       accent: '#f59e0b',
       icon: 'images/project-icons/dido.png',
       iconLabel: 'Aplicación móvil · App Store y Google Play'
@@ -198,10 +207,13 @@ export class AppComponent {
       role: 'Full-Stack + Mobile',
       summary:
         'Aplicación interna y PWA de LAPISA para centralizar solicitudes, actividades, notificaciones y documentos.',
-      impact:
-        'Facilita la operación diaria y el intercambio controlado de documentos con clientes y proveedores autorizados. Disponible en Google Play y App Store.',
+      participation: 'Participación en frontend y backend para la app, la PWA y las integraciones.',
       stack: ['Ionic', 'TypeScript', 'PHP', 'PostgreSQL', 'API REST', 'Epicor'],
       category: 'Operación empresarial',
+      storeLinks: [
+        { label: 'Google Play', href: 'https://play.google.com/store/apps/details?id=io.enlace.lapisa&pcampaignid=web_share' },
+        { label: 'App Store', href: 'https://apps.apple.com/mx/app/enlace/id6757543185' }
+      ],
       accent: '#06b6d4',
       icon: 'images/project-icons/enlace.png',
       iconLabel: 'Aplicación móvil y PWA · App Store y Google Play'
@@ -211,8 +223,7 @@ export class AppComponent {
       role: 'Full-Stack',
       summary:
         'Sistema integral de Capital Humano para gestionar nómina, capacitaciones, vacaciones, permisos, marcajes y organigrama.',
-      impact:
-        'Centraliza procesos de personal en un portal empresarial y facilita la administración de información clave para la operación de la empresa.',
+      participation: 'Frontend, backend y diseño de base de datos para el portal empresarial.',
       stack: ['Angular 20', 'TypeScript', 'Angular Material', 'PostgreSQL', 'Laravel', 'API REST'],
       category: 'Capital humano',
       accent: '#0ea5e9',
@@ -225,8 +236,7 @@ export class AppComponent {
       role: 'Integraciones + Backend',
       summary:
         'Integración empresarial para conectar la información de Epicor con Salesforce y automatizar el registro de pagos bancarios.',
-      impact:
-        'Facilita a los representantes de ventas la consulta de disponibilidad de productos en Salesforce y reduce tiempos de captura y errores al extraer información de fichas de pago con apoyo de herramientas de IA e integrarla a Epicor.',
+      participation: 'Integración de información comercial y automatización del flujo de pagos bancarios.',
       stack: ['Epicor', 'Salesforce', 'API REST', 'Automatización', 'IA aplicada'],
       category: 'Empresarial',
       accent: '#0f766e',
@@ -282,11 +292,16 @@ export class AppComponent {
   }
 
   get projectCounterLabel(): string {
-    if (this.visibleProjectCount === 1) {
-      return `${this.projectStartIndex + 1} de ${this.projects.length} proyectos`;
-    }
+    const first = this.projectStartIndex + 1;
+    const last = Math.min(this.projectStartIndex + this.visibleProjectCount, this.projects.length);
 
-    return `${this.visibleProjectCount} de ${this.projects.length} proyectos`;
+    return this.visibleProjectCount === 1
+      ? `${first} de ${this.projects.length} proyectos`
+      : `${first}–${last} de ${this.projects.length} proyectos`;
+  }
+
+  get projectMaxStartIndex(): number {
+    return Math.max(0, this.projects.length - this.visibleProjectCount);
   }
 
   @HostListener('window:resize')
@@ -295,12 +310,11 @@ export class AppComponent {
   }
 
   showPreviousProjects(): void {
-    this.projectStartIndex =
-      (this.projectStartIndex - 1 + this.projects.length) % this.projects.length;
+    this.projectStartIndex = Math.max(0, this.projectStartIndex - 1);
   }
 
   showNextProjects(): void {
-    this.projectStartIndex = (this.projectStartIndex + 1) % this.projects.length;
+    this.projectStartIndex = Math.min(this.projectMaxStartIndex, this.projectStartIndex + 1);
   }
 
   private updateProjectPageSize(): void {
@@ -314,10 +328,60 @@ export class AppComponent {
   }
 
   toggleMobileMenu(): void {
-    this.isMobileMenuOpen = !this.isMobileMenuOpen;
+    if (this.isMobileMenuOpen) {
+      this.closeMobileMenu();
+      return;
+    }
+
+    this.isMobileMenuOpen = true;
+    setTimeout(() => this.focusFirstMobileMenuItem());
   }
 
   closeMobileMenu(): void {
+    const wasOpen = this.isMobileMenuOpen;
     this.isMobileMenuOpen = false;
+
+    if (wasOpen) {
+      setTimeout(() => this.menuToggle?.nativeElement.focus());
+    }
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  handleMobileMenuKeydown(event: KeyboardEvent): void {
+    if (!this.isMobileMenuOpen) {
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeMobileMenu();
+      return;
+    }
+
+    if (event.key !== 'Tab') {
+      return;
+    }
+
+    const focusable = this.mobileMenu?.nativeElement.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled])'
+    );
+    const first = focusable?.item(0);
+    const last = focusable?.item((focusable.length ?? 1) - 1);
+
+    if (!first || !last) {
+      return;
+    }
+
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === this.mobileMenu?.nativeElement)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (document.activeElement === last || !this.mobileMenu?.nativeElement.contains(document.activeElement))) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private focusFirstMobileMenuItem(): void {
+    this.mobileMenu?.nativeElement.querySelector<HTMLElement>('a[href], button:not([disabled])')?.focus();
   }
 }
